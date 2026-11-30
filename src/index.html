@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ghost Ball: cue sports shot trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<!-- All visible text comes from src/i18n: data-i18n sets the text, data-i18n-title the tooltip, data-i18n-aria the label. -->
+<header class="bar">
+  <div class="brand"><span class="mark" aria-hidden="true"></span><h1>Ghost Ball</h1><p data-i18n="app.tagline"></p></div>
+  <div class="bar-actions">
+    <select class="lang" id="sLang" data-i18n-aria="ui.language"></select>
+    <button class="btn small" id="btnRules" data-i18n="ui.rules" data-i18n-title="ui.rules.tip"></button>
+  </div>
+</header>
+<main class="app">
+  <section class="stage" id="stage">
+    <canvas id="gl" tabindex="-1" data-i18n-aria="ui.table"></canvas>
+    <div class="seg views" id="views" role="group" data-i18n-aria="ui.view">
+      <button data-view="top" data-i18n="view.top" data-i18n-title="view.top.tip"></button>
+      <button data-view="stand" data-i18n="view.stand" data-i18n-title="view.stand.tip"></button>
+      <button data-view="sight" data-i18n="view.sight" data-i18n-title="view.sight.tip"></button>
+      <button data-view="mine" data-i18n="view.mine" data-i18n-title="view.mine.tip"></button>
+      <button data-view="walk" data-i18n="view.walk" data-i18n-title="view.walk.tip"></button>
+      <button data-view="pocket" data-i18n="view.pocket" data-i18n-title="view.pocket.tip"></button>
+    </div>
+    <p class="hint" id="hint" aria-live="polite"></p>
+    <div class="seg tools" id="tools" role="group" data-i18n-aria="ui.tool">
+      <button data-tool="pot" data-i18n="tool.pot" data-i18n-title="tool.pot.tip"></button>
+      <button data-tool="free" data-i18n="tool.free" data-i18n-title="tool.free.tip"></button>
+      <button data-tool="pos" data-i18n="tool.pos" data-i18n-title="tool.pos.tip"></button>
+      <button data-tool="guess" data-i18n="tool.guess" data-i18n-title="tool.guess.tip"></button>
+      <button data-tool="move" data-i18n="tool.move" data-i18n-title="tool.move.tip"></button>
+    </div>
+    <button class="btn go shootfab" id="btnShoot" data-i18n="ui.shoot"></button>
+    <button class="btn small eyereset" id="eyeReset" data-i18n="ui.eyeReset" hidden></button>
+    <!-- Turning the cue: a wheel the full width of the table, so small movements are easy. -->
+    <div class="aimbar" id="aimbar" role="group" data-i18n-aria="strike.aim">
+      <button class="btn small" id="aimGear" data-i18n-title="aim.gear.tip"></button>
+      <button class="btn small" id="aimL" data-i18n-aria="strike.aimLeft">&#9664;</button>
+      <div class="wheel" id="aimWheel" tabindex="0" role="slider" data-i18n-aria="aim.wheel"><span class="read" id="aimRead"></span></div>
+      <button class="btn small" id="aimR" data-i18n-aria="strike.aimRight">&#9654;</button>
+      <button class="btn small" id="aim0" data-i18n="ui.reset"></button>
+    </div>
+    <!-- Shown instead of the shot controls when the rack is finished or no ball is left to play. -->
+    <div class="endcard" id="endcard" hidden role="status">
+      <h2 id="endTitle"></h2>
+      <p id="endText"></p>
+      <div class="row"><button class="btn go" id="btnEndMain"></button><button class="btn" id="btnEndNext" data-i18n="end.nextDrill" hidden></button></div>
+    </div>
+    <div class="after" id="after" hidden>
+      <button class="btn" id="btnReplay" data-i18n="ui.replay"></button>
+      <button class="btn" id="btnSlow" data-i18n="ui.replaySlow"></button>
+      <button class="btn primary" id="btnRetry" data-i18n="ui.retry"></button>
+      <button class="btn" id="btnKeep" data-i18n="ui.playOn"></button>
+    </div>
+    <div class="nogl" id="nogl" hidden><p data-i18n="ui.nogl">The 3D table could not start. This page needs WebGL and a connection to load its graphics library. Reload once you are online.</p></div>
+  </section>
+  <aside class="panel">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="shot" aria-selected="true" data-i18n="tab.shot"></button>
+      <button role="tab" data-tab="coach" aria-selected="false" data-i18n="tab.coach"></button>
+      <button role="tab" data-tab="setup" aria-selected="false" data-i18n="tab.setup"></button>
+    </div>
+    <div class="tabpane" id="tab-shot" role="tabpanel">
+      <div class="card" id="card" hidden><h3 id="cardTitle"></h3><p id="cardText"></p></div>
+      <div class="strike">
+        <div class="tipbox">
+          <span class="lab" data-i18n="strike.tip"></span>
+          <canvas id="tip" width="264" height="264" data-i18n-aria="strike.tipAria"></canvas>
+          <div class="read" id="tipRead"></div>
+          <button class="btn small" id="tipCenter" data-i18n="ui.centre"></button>
+        </div>
+        <div>
+          <div class="fld"><label for="speed" data-i18n="strike.speed"></label>
+            <div class="aimrow"><button class="btn small" id="spdDown" data-i18n-aria="speed.down">&minus;</button><input type="range" id="speed" min="0" max="1000" step="1"><button class="btn small" id="spdUp" data-i18n-aria="speed.up">+</button></div>
+            <div class="chips" id="speedChips"></div>
+            <div class="read" id="speedRead"></div></div>
+          <div class="fld"><label for="elev" data-i18n="strike.elev"></label>
+            <input type="range" id="elev" min="0" max="35" step="1">
+            <div class="read" id="elevRead"></div></div>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="combo"><span data-i18n="strike.combo"></span></label>
+      <label class="check" id="potCueRow" hidden><input type="checkbox" id="potCue"><span data-i18n="strike.potCue"></span></label>
+      <ul class="facts" id="planInfo"></ul>
+    </div>
+    <div class="tabpane coach" id="tab-coach" role="tabpanel" hidden>
+      <div id="debrief"></div>
+      <div class="coachbtns">
+        <button class="btn" id="btnCompare" data-i18n="coach.compare"></button>
+        <button class="btn" id="btnSuggest" data-i18n="coach.suggest"></button>
+        <button class="btn" id="btnRank" data-i18n="coach.rank"></button>
+      </div>
+      <div id="coachExtra"></div>
+    </div>
+    <div class="tabpane" id="tab-setup" role="tabpanel" hidden>
+      <div class="grid2">
+        <div class="fld"><label for="sGame" data-i18n="setup.game"></label><select id="sGame"></select></div>
+        <div class="fld"><label for="sDrill" data-i18n="setup.drill"></label><select id="sDrill"></select></div>
+        <div class="fld"><label for="sSize" data-i18n="setup.size"></label><select id="sSize"></select></div>
+        <div class="fld"><label for="sPockets" data-i18n="setup.pockets"></label><select id="sPockets"></select></div>
+        <div class="fld"><label for="sCloth" data-i18n="setup.cloth"></label><select id="sCloth"></select></div>
+        <div class="fld"><label for="sFast" data-i18n="setup.fast"></label><select id="sFast"></select></div>
+        <div class="fld"><label for="sCue" data-i18n="setup.cue"></label><select id="sCue"></select></div>
+        <div class="fld"><label for="sSkill" data-i18n="setup.skill"></label><select id="sSkill"></select></div>
+        <div class="fld"><label for="sAssist" data-i18n="setup.assist"></label><select id="sAssist"></select></div>
+        <div class="fld"><label for="sComp" data-i18n="setup.comp"></label><select id="sComp"></select></div>
+      </div>
+      <div class="row">
+        <button class="btn small" id="btnReset" data-i18n="setup.again"></button>
+        <button class="btn small" id="btnClear" data-i18n="setup.clear"></button>
+      </div>
+      <span class="lab" data-i18n="setup.off"></span>
+      <div class="tray" id="tray"></div>
+      <p class="muted" id="trayNote" data-i18n="setup.trayNote"></p>
+      <span class="lab" style="margin-top:14px" data-i18n="setup.saved"></span>
+      <select id="sSaved" data-i18n-aria="setup.saved"></select>
+      <div class="row"><button class="btn small" id="btnSave" data-i18n="setup.save"></button><button class="btn small" id="btnLoad" data-i18n="setup.load"></button><button class="btn small" id="btnDelete" data-i18n="setup.delete"></button></div>
+      <label class="lab" for="posCode" data-i18n="setup.code"></label>
+      <input id="posCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="row"><button class="btn small" id="btnCode" data-i18n="setup.showCode"></button><button class="btn small" id="btnCodeLoad" data-i18n="setup.loadCode"></button></div>
+      <p class="muted" id="posNote" data-i18n="setup.codeNote"></p>
+    </div>
+  </aside>
+</main>
+
+<dialog id="rules" aria-labelledby="rulesTitle">
+  <div class="dlg">
+    <header><h2 id="rulesTitle" data-i18n="rules.title"></h2><button class="btn small" id="rulesClose" data-i18n="ui.close"></button></header>
+    <div class="body">
+      <div id="gameMemos"></div>
+      <div id="physicsMemo"></div>
+      <p class="muted" data-i18n="memo.footer"></p>
+    </div>
+  </div>
+</dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="module" src="app/main.js"></script>
+</body>
+</html>
